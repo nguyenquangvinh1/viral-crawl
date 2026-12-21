@@ -78,16 +78,47 @@ autodub.bat run --help
 
 Các tuỳ chọn khác (phụ đề, logo, che phụ đề gốc, giọng…) xem trong `README.md`.
 
-## 5. API key (không bắt buộc)
+## 5. API key dịch (nên có)
 
-Không có key thì tool dùng Google web + Edge TTS miễn phí, hay bị giới hạn. Để đặt key, chạy trong cmd:
+Không có key thì tool dịch bằng Google web miễn phí, hay bị chặn (lỗi 429). Nên đặt key LLM để dịch ổn định và tự nhiên hơn.
+
+### Dùng dịch vụ LLM chạy trên máy (`http://127.0.0.1:20128/v1`)
+
+Dịch vụ này phải **đang chạy trên chính máy Windows** (`127.0.0.1` nghĩa là máy đang dùng). Chạy trong cmd:
 
 ```bat
-setx LLM_API_KEY "sk-..."
-setx LLM_BASE_URL "https://api.deepseek.com"
+setx LLM_BASE_URL "http://127.0.0.1:20128/v1"
+setx LLM_API_KEY "sk-...key-cua-ban..."
 ```
 
-Sau đó **đóng cmd, mở cmd mới** và chạy `autodub.bat doctor` để kiểm tra. Các key khác (`DEEPL_API_KEY`, `AZURE_TRANSLATOR_KEY`, `ELEVENLABS_API_KEY`…) đặt theo cùng cách, xem `README.md`.
+**Đóng cmd, mở cmd mới**, chạy `autodub.bat doctor`, phải thấy dòng `Dịch (auto) sẽ dùng : llm`. Sau đó chạy kèm tên model:
+
+```bat
+autodub.bat run "https://www.bilibili.com/video/av117682925995616" --to vi --llm-model 44/gpt-6-luna
+```
+
+Để khỏi gõ `--llm-model` mỗi lần, ghi `llm_model = "44/gpt-6-luna"` vào `config.toml` (mục 6). Danh sách model: mở `http://127.0.0.1:20128/v1/models` trên trình duyệt.
+
+Thử key có dùng được không (trang `/v1/models` vẫn hiện danh sách dù key sai, nên phải thử dịch một câu):
+
+```bat
+curl http://127.0.0.1:20128/v1/chat/completions -H "Authorization: Bearer %LLM_API_KEY%" -H "Content-Type: application/json" -d "{\"model\":\"44/gpt-6-luna\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}]}"
+```
+
+Trả về câu trả lời là key dùng được; báo `invalid_api_key` là key sai.
+
+### Dịch vụ khác
+
+| Dịch vụ | Cách đặt |
+|---|---|
+| OpenAI | `setx OPENAI_API_KEY "sk-..."` |
+| DeepSeek | `setx LLM_BASE_URL "https://api.deepseek.com"`, `setx LLM_API_KEY "sk-..."`, chạy với `--llm-model deepseek-chat` |
+| DeepL (Free 500.000 ký tự/tháng) | `setx DEEPL_API_KEY "...:fx"` |
+| ElevenLabs (giọng đọc) | `setx ELEVENLABS_API_KEY "..."`, chạy với `--tts elevenlabs` |
+
+Đổi dịch vụ: xoá biến cũ bằng `reg delete HKCU\Environment /v LLM_BASE_URL /f` (tương tự với `LLM_API_KEY`) rồi mở cmd mới.
+
+**Không** ghi key vào file nào được commit lên Git (repo đang công khai). `config.toml` đã nằm trong `.gitignore`.
 
 ## 6. File cấu hình (không bắt buộc)
 
@@ -149,6 +180,9 @@ Nên cập nhật `yt-dlp` mỗi khi tải YouTube, TikTok… bị lỗi.
 | Link bị cắt ở dấu `&`, báo *'list' is not recognized* | Để link trong ngoặc kép và chạy trong cmd (không phải PowerShell) |
 | Tải video lỗi | `.venv\Scripts\python -m pip install -U yt-dlp`; trang cần đăng nhập thì thêm cookies (mục 8) |
 | Dịch báo 429 / quota | Google miễn phí bị chặn tạm: đợi rồi chạy lại, hoặc đặt API key (mục 5) |
+| `LLM lỗi ở đoạn 0 … Connection error` | Dịch vụ ở `LLM_BASE_URL` chưa chạy hoặc sai địa chỉ (mục 5) |
+| `LLM lỗi … invalid_api_key` / `401` | Key sai: đặt lại `LLM_API_KEY`, mở cmd mới |
+| `LLM lỗi … model` không tồn tại | Sai tên model: xem danh sách ở `http://127.0.0.1:20128/v1/models` |
 | TTS lỗi mạng giữa chừng | Chạy lại đúng lệnh cũ, tool làm tiếp từ chỗ dừng |
 | Chạy chậm | Thêm `--no-separate` (bỏ tách nhạc nền), dùng card NVIDIA (mục 7) |
 | Phụ đề sai font | Chọn font khác: `--font "Segoe UI"` |
