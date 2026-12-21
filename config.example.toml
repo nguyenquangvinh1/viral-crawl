@@ -1,0 +1,39 @@
+# Cấu hình render dùng chung: ./autodub.sh --config config.toml run -i links.txt
+# Tên khoá giống tên tham số dòng lệnh (bỏ "--", dùng "_" hoặc "-"). Tham số gõ trên lệnh sẽ ghi đè file này.
+
+to = "vi,en"              # nhiều ngôn ngữ đích
+asr_model = "small"       # máy mạnh: "large-v3-turbo"
+
+# Dịch: "auto" dùng dịch vụ đầu tiên có API key (đặt bằng biến môi trường, KHÔNG ghi key vào file này):
+#   llm          LLM_API_KEY (+ LLM_BASE_URL, vd https://api.deepseek.com) hoặc OPENAI_API_KEY
+#   deepl        DEEPL_API_KEY (key gói Free kết thúc bằng ":fx")
+#   azure        AZURE_TRANSLATOR_KEY (+ AZURE_TRANSLATOR_REGION)
+#   google-cloud GOOGLE_TRANSLATE_API_KEY
+# Không có key nào thì dùng Google web miễn phí (không chính thức, dễ bị chặn 429).
+translator = "auto"
+llm_model = "gpt-4o-mini"
+# llm_prompt = "Xưng hô anh/em, văn phong tự nhiên"
+
+tts = "edge"              # edge (miễn phí) | elevenlabs (ELEVENLABS_API_KEY)
+voice_male = "vi-VN-NamMinhNeural"
+voice_female = "vi-VN-HoaiMyNeural"
+
+subs = "karaoke"          # karaoke | plain | none
+sub_size = 1.0
+cover = "auto"            # tự dò & làm mờ phụ đề cứng gốc
+cover_mode = "blur"       # blur | box
+
+# logo = "logo.png"
+# logo_pos = "tr"
+# logo_size = 0.14
+
+# Hiệu ứng hình ảnh (tuỳ chọn). Chỉ dùng cho video bạn sở hữu hoặc có quyền sử dụng;
+# lật/zoom/đổi tốc độ không làm thay đổi vấn đề bản quyền.
+# flip = true
+# zoom = 1.06
+# speed = 1.03
+# saturation = 1.1
+
+max_videos = 30
+min_views = 100000
+sort = "views"

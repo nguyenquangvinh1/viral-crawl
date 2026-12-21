@@ -1,0 +1,10 @@
+.venv/
+tools/
+output/
+work/
+__pycache__/
+*.pyc
+config.toml
+cookies*.txt
+*.log
+.env
