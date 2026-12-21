@@ -19,6 +19,10 @@ def _load_model(model_name: str, device: str):
         device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
     if device == "cuda":
         try:
+            import torch
+        except Exception:
+            pass
+        try:
             return WhisperModel(model_name, device="cuda", compute_type="float16"), "cuda"
         except Exception as exc:
             log(f"Không dùng được GPU cho Whisper ({exc}); chuyển sang CPU")
@@ -27,6 +31,16 @@ def _load_model(model_name: str, device: str):
 
 def transcribe(audio: np.ndarray, model_name: str = "small", language: str | None = None, device: str = "auto") -> dict:
     model, used = _load_model(model_name, device)
+    try:
+        return _transcribe(model, used, model_name, audio, language)
+    except Exception as exc:
+        if used != "cuda":
+            raise
+        log(f"Whisper trên GPU lỗi ({str(exc).splitlines()[0][:160]}); chạy lại bằng CPU")
+        model, used = _load_model(model_name, "cpu")
+        return _transcribe(model, used, model_name, audio, language)
+
+def _transcribe(model, used: str, model_name: str, audio: np.ndarray, language: str | None) -> dict:
     log(f"Nhận dạng giọng nói: Whisper {model_name} ({used})")
     options = dict(
         beam_size=5,

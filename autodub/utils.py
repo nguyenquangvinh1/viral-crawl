@@ -15,6 +15,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
+WINDOWS = os.name == "nt"
+WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 VIDEO_EXTS = {".mp4", ".mkv", ".mov", ".webm", ".avi", ".flv", ".m4v", ".ts", ".wmv"}
 
 
@@ -27,13 +29,13 @@ def binary(name: str) -> str:
     override = os.environ.get(f"AUTODUB_{name.upper()}")
     if override:
         return override
-    bundled = ROOT / "tools" / "ffmpeg" / "bin" / name
+    bundled = ROOT / "tools" / "ffmpeg" / "bin" / (f"{name}.exe" if WINDOWS else name)
     if bundled.exists():
         return str(bundled)
     found = shutil.which(name)
     if found:
         return found
-    raise SystemExit(f"Không tìm thấy '{name}'. Chạy ./install.sh hoặc cài ffmpeg vào PATH.")
+    raise SystemExit(f"Không tìm thấy '{name}'. Chạy {'install.bat' if WINDOWS else './install.sh'} hoặc cài ffmpeg vào PATH.")
 
 
 def run(cmd: list, cwd: Path | None = None, input_bytes: bytes | None = None) -> bytes:
@@ -139,6 +141,8 @@ def slugify(text: str, max_len: int = 60) -> str:
     cleaned = re.sub(r"[\\/:*?\"<>|#%&{}$!'`@+=\x00-\x1f]+", " ", text or "")
     cleaned = re.sub(r"\s+", "_", cleaned.strip())
     cleaned = cleaned.strip("._-")[:max_len].rstrip("._-")
+    if cleaned.split(".")[0].upper() in WINDOWS_RESERVED:
+        cleaned = f"_{cleaned}"
     return cleaned or "video"
 
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 LANG_NAMES = {
     "vi": "Vietnamese", "en": "English", "zh": "Simplified Chinese", "zh-tw": "Traditional Chinese",
     "ja": "Japanese", "ko": "Korean", "th": "Thai", "id": "Indonesian", "ms": "Malay", "fil": "Filipino",
@@ -46,6 +48,15 @@ FONTS = {
     "th": "Noto Sans Thai",
 }
 DEFAULT_FONT = "Noto Sans"
+WINDOWS_FONTS = {
+    "zh": "Microsoft YaHei",
+    "yue": "Microsoft JhengHei",
+    "zh-tw": "Microsoft JhengHei",
+    "ja": "Yu Gothic",
+    "ko": "Malgun Gothic",
+    "th": "Leelawadee UI",
+}
+WINDOWS_DEFAULT_FONT = "Arial"
 
 
 def normalize(code: str | None) -> str | None:
@@ -77,4 +88,5 @@ def no_space(code: str) -> bool:
 
 def font_for(code: str) -> str:
     code = normalize(code) or ""
-    return FONTS.get(code) or FONTS.get(base(code)) or DEFAULT_FONT
+    fonts, default = (WINDOWS_FONTS, WINDOWS_DEFAULT_FONT) if os.name == "nt" else (FONTS, DEFAULT_FONT)
+    return fonts.get(code) or fonts.get(base(code)) or default

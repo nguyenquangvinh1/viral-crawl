@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -9,7 +10,8 @@ from autodub import cover, dub, languages, segments as seg_tools, subs, translat
 from autodub.render import render
 from autodub.utils import ffmpeg, is_url, load_json, log, probe, read_audio, save_json, short_hash, slugify, write_wav
 
-FONT_DIRS = ["/usr/share/fonts", "/usr/local/share/fonts", "/System/Library/Fonts", "/Library/Fonts"]
+FONT_DIRS = ["/usr/share/fonts", "/usr/local/share/fonts", "/System/Library/Fonts", "/Library/Fonts",
+             os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")]
 
 
 def _job_dir(source: str, cfg) -> Path:
@@ -136,7 +138,7 @@ def process(source: str, cfg) -> list[Path]:
         center_y = main_rect[1] + main_rect[3] // 2
     else:
         center_y = None
-    fonts_dir = cfg.fonts_dir or next((d for d in FONT_DIRS if Path(d).exists()), ".")
+    fonts_dir = cfg.fonts_dir or next((d for d in FONT_DIRS if Path(d).exists()), None)
 
     totals = [s["start"] for s in segments[1:]] + [max(info["duration"], segments[-1]["end"])]
     available = [max(0.25, nxt - s["start"]) for s, nxt in zip(segments, totals)]

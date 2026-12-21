@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import re
 import subprocess
 import time
 from functools import lru_cache
 from pathlib import Path
 
-from autodub.utils import binary, ffmpeg, log
+from autodub.utils import WINDOWS, binary, ffmpeg, log
 
 
 @lru_cache(maxsize=None)
@@ -42,6 +43,12 @@ def _cover_filters(source: str, rects: list[list[int]], mode: str) -> tuple[list
     return graph, current
 
 
+def _filter_path(value: str) -> str:
+    if WINDOWS:
+        value = value.replace("\\", "/")
+    value = re.sub(r"([:'\\])", r"\\\1", value)
+    return re.sub(r"([\\'\[\],;])", r"\\\1", value)
+
 def _logo_position(position: str, margin: int) -> str:
     return {
         "tl": f"{margin}:{margin}",
@@ -52,7 +59,7 @@ def _logo_position(position: str, margin: int) -> str:
 
 
 def render(video: Path, audio: Path, out: Path, info: dict, cfg, rects: list[list[int]], ass_file: str | None,
-           cwd: Path, fonts_dir: str, pad_seconds: float, soft_srt: Path | None = None) -> None:
+           cwd: Path, fonts_dir: str | None, pad_seconds: float, soft_srt: Path | None = None) -> None:
     width, height = info["width"], info["height"]
     graph, current = _cover_filters("[0:v]", rects, cfg.cover_mode)
     chain: list[str] = []
@@ -67,7 +74,8 @@ def render(video: Path, audio: Path, out: Path, info: dict, cfg, rects: list[lis
     if pad_seconds > 0.05:
         chain.append(f"tpad=stop_mode=clone:stop_duration={pad_seconds:.2f}")
     if ass_file:
-        chain.append(f"ass=filename={ass_file}:fontsdir={fonts_dir}")
+        fonts = f":fontsdir={_filter_path(fonts_dir)}" if fonts_dir else ""
+        chain.append(f"ass=filename={_filter_path(ass_file)}{fonts}")
     graph.append(f"{current}{','.join(chain) or 'null'}[v]")
     current = "[v]"
     inputs = ["-i", str(Path(video).resolve()), "-i", str(Path(audio).resolve())]
@@ -98,7 +106,8 @@ def render(video: Path, audio: Path, out: Path, info: dict, cfg, rects: list[lis
     out.parent.mkdir(parents=True, exist_ok=True)
     total = (info["duration"] + pad_seconds) / speed
     started = time.time()
-    process = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    process = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, encoding="utf-8", errors="replace")
     next_report = 0.25
     assert process.stdout is not None
     for line in process.stdout:

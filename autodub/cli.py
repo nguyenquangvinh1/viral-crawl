@@ -251,6 +251,9 @@ def cmd_doctor() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     argv = [a for a in (sys.argv[1:] if argv is None else argv) if a != "--debug"]
     parser, processing = build_parser()
     _load_config(argv, processing)

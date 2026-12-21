@@ -1,138 +1,154 @@
-# Chạy autodub trên Windows (qua WSL2)
+# Chạy autodub trên Windows
 
-autodub dùng script bash và công cụ Linux, nên trên Windows sẽ chạy bên trong **WSL2**, tức một Ubuntu thật chạy trong Windows. Code không cần sửa gì.
+Chạy trực tiếp trên Windows 10/11 bản 64-bit, không cần Ubuntu hay WSL. Nên có từ 8 GB RAM và khoảng 6 GB ổ trống.
 
-Yêu cầu: Windows 10 bản 2004 (build 19041) trở lên hoặc Windows 11, bật ảo hoá (Virtualization) trong BIOS, trống khoảng 10 GB ổ C, nên có từ 8 GB RAM trở lên.
+> Bản Windows được viết và kiểm tra trên máy Linux (bộ cài, ffmpeg bản Windows, đường dẫn kiểu `C:\`), **chưa chạy thử trên máy Windows thật**. Nếu gặp lỗi, gửi lại nội dung lỗi để sửa.
 
-## 1. Cài WSL2 + Ubuntu 24.04 (làm 1 lần)
+## 1. Cài phần mềm cần có (làm 1 lần)
 
-Mở **PowerShell bằng quyền Administrator** rồi chạy:
+1. **Python 3.12 (64-bit)**: tải *Windows installer (64-bit)* ở https://www.python.org/downloads/windows/
+   - Ở màn hình cài đầu tiên, **tick ô "Add python.exe to PATH"** rồi bấm *Install Now*.
+2. **Git**: tải ở https://git-scm.com/download/win và cứ bấm Next.
+3. *(Không bắt buộc)* Có card NVIDIA thì cập nhật driver mới nhất **trước** bước 3.
 
-```powershell
-wsl --install -d Ubuntu-24.04
+Nếu máy có `winget`, có thể cài nhanh bằng Command Prompt:
+
+```bat
+winget install Python.Python.3.12
+winget install Git.Git
 ```
 
-Khởi động lại máy. Mở **Ubuntu 24.04** từ menu Start, đặt username và password Linux (gõ mật khẩu sẽ không hiện ký tự, cứ gõ rồi Enter).
+Không cần tự cài ffmpeg, bộ cài sẽ tự tải.
 
-Kiểm tra trong PowerShell: `wsl -l -v` phải thấy `Ubuntu-24.04` với VERSION là `2`.
+## 2. Tải project về
 
-> Dùng đúng Ubuntu **24.04**: bản này có Python 3.12. Ubuntu 22.04 chỉ có Python 3.10 nên `install.sh` sẽ báo lỗi.
+Mở **Command Prompt** (bấm Start, gõ `cmd`, Enter):
 
-## 2. Cài gói hệ thống (trong cửa sổ Ubuntu)
-
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y git python3 python3-venv python3-pip curl xz-utils fonts-noto-core fonts-noto-cjk
-```
-
-## 3. Clone và cài autodub
-
-```bash
-cd ~
+```bat
+cd /d C:\
 git clone https://github.com/nguyenquangvinh1/viral-crawl.git
 cd viral-crawl
-chmod +x install.sh autodub.sh
-./install.sh
-./autodub.sh doctor
 ```
 
-- Clone bằng `git` **trong Ubuntu**, vào thư mục `~`. Không clone vào `/mnt/c/...`, vì ở đó chạy chậm hơn rất nhiều.
-- `install.sh` tải khoảng 2–2.5 GB (PyTorch, thư viện, ffmpeg).
+Nên đặt ở đường dẫn ngắn như `C:\viral-crawl`. **Không** đặt trong OneDrive, Desktop hay Documents nếu các thư mục đó đang đồng bộ OneDrive: thư mục `.venv` nặng khoảng 2 GB, và đường dẫn dài dễ làm cài thư viện bị lỗi.
+
+## 3. Cài đặt
+
+Bấm đúp **`install.bat`**, hoặc gõ trong cmd:
+
+```bat
+install.bat
+```
+
+- Bộ cài tự tạo `.venv`, cài PyTorch và các thư viện, rồi tải ffmpeg. Tổng cộng tải khoảng 2–2.5 GB.
+- Cuối cùng nó in phần kiểm tra: các dòng thư viện phải là `ok`.
 - Lần chạy đầu tiên còn tự tải model Whisper và Demucs, khoảng 0.5–2 GB.
 
 ## 4. Chạy
 
-```bash
-cd ~/viral-crawl
+Mở cmd, `cd /d C:\viral-crawl` rồi chạy:
 
-# link video
-./autodub.sh run "https://www.youtube.com/shorts/xxxx" --to vi
+```bat
+:: 1 video sang tiếng Việt
+autodub.bat run "https://www.youtube.com/shorts/xxxx" --to vi
 
-# video có sẵn trên ổ C của Windows (ổ C nằm ở /mnt/c)
-./autodub.sh run "/mnt/c/Users/<TenWindows>/Videos/abc.mp4" --to vi,en
+:: file video trên máy, nhiều ngôn ngữ
+autodub.bat run "C:\Users\Ten\Videos\abc.mp4" --to vi,en
 
-# danh sách link
-./autodub.sh run -i links.txt --to vi
+:: cả thư mục / danh sách link (mỗi dòng 1 link)
+autodub.bat run "D:\video_can_dich" --to vi
+autodub.bat run -i links.txt --to vi
+
+:: kênh/playlist: 10 video nhiều view nhất
+autodub.bat run "https://www.youtube.com/@kenh/shorts" --max-videos 10 --sort views --to vi
+
+:: tìm theo từ khoá rồi xử lý luôn
+autodub.bat find "cooking hacks" --min-views 100000 --run --to vi
+
+:: xem giọng đọc, kiểm tra môi trường, xem mọi tuỳ chọn
+autodub.bat voices --lang vi
+autodub.bat doctor
+autodub.bat run --help
 ```
 
-Xem thêm lệnh trong `README.md` hoặc `./autodub.sh run --help`.
+- Video kết quả nằm trong thư mục `output`. Gõ `start output` để mở bằng File Explorer.
+- Luôn để link và đường dẫn trong **dấu ngoặc kép** `"..."`.
+- Nên dùng **Command Prompt (cmd)**. Nếu đang ở PowerShell, gõ `cmd` rồi Enter để chuyển sang; nếu không, link có ký tự `&` sẽ bị cắt.
+- Chạy lại đúng lệnh cũ thì tool làm tiếp từ chỗ dừng. Thêm `--force` để làm lại từ đầu.
 
-## 5. Lấy video kết quả
+Các tuỳ chọn khác (phụ đề, logo, che phụ đề gốc, giọng…) xem trong `README.md`.
 
-- Video nằm trong `~/viral-crawl/output/`. Trong Ubuntu gõ `explorer.exe output` để mở bằng File Explorer.
-- Hoặc dán vào thanh địa chỉ File Explorer: `\\wsl.localhost\Ubuntu-24.04\home\<user-linux>\viral-crawl\output` (Windows 10 cũ dùng `\\wsl$\...`).
-- Hoặc chép ra ổ C: `cp output/*.mp4 /mnt/c/Users/<TenWindows>/Videos/`
+## 5. API key (không bắt buộc)
 
-## 6. API key (không bắt buộc)
+Không có key thì tool dùng Google web + Edge TTS miễn phí, hay bị giới hạn. Để đặt key, chạy trong cmd:
 
-Không có key thì tool dùng Google web + Edge TTS miễn phí (hay bị giới hạn). Để đặt key, thêm vào `~/.profile`:
-
-```bash
-nano ~/.profile
-# thêm vào cuối file, ví dụ:
-export LLM_API_KEY=sk-...
-export LLM_BASE_URL=https://api.deepseek.com
-# Ctrl+O, Enter để lưu; Ctrl+X để thoát
-source ~/.profile
-./autodub.sh doctor     # kiểm tra key đã nhận chưa
+```bat
+setx LLM_API_KEY "sk-..."
+setx LLM_BASE_URL "https://api.deepseek.com"
 ```
 
-## 7. Dùng GPU NVIDIA (không bắt buộc)
+Sau đó **đóng cmd, mở cmd mới** và chạy `autodub.bat doctor` để kiểm tra. Các key khác (`DEEPL_API_KEY`, `AZURE_TRANSLATOR_KEY`, `ELEVENLABS_API_KEY`…) đặt theo cùng cách, xem `README.md`.
 
-1. Cài driver NVIDIA **bản cho Windows** (Game Ready hoặc Studio). **Không** cài driver bên trong Ubuntu.
-2. Trong Ubuntu chạy `nvidia-smi`. Thấy tên card là được.
-3. Chạy `./install.sh` sau bước 2 để nó cài PyTorch bản GPU. Nếu trước đó đã cài bản CPU thì cài lại: `rm -rf .venv && ./install.sh`
-4. Nếu bước nhận dạng lời trên GPU báo lỗi thiếu thư viện CUDA, thêm `--device cpu`.
+## 6. File cấu hình (không bắt buộc)
+
+```bat
+copy config.example.toml config.toml
+notepad config.toml
+autodub.bat --config config.toml run -i links.txt
+```
+
+## 7. Card NVIDIA (không bắt buộc)
+
+- Cập nhật driver **trước khi** chạy `install.bat`. Bộ cài thấy card thì tự cài PyTorch bản GPU (driver cần hỗ trợ CUDA 12.6 trở lên).
+- Nếu cài driver sau khi đã chạy `install.bat`: xoá `.venv` rồi cài lại:
+
+  ```bat
+  rmdir /s /q .venv
+  install.bat
+  ```
+
+- Nếu nhận dạng giọng trên GPU bị lỗi, tool tự chuyển sang CPU. Muốn ép chạy CPU thì thêm `--device cpu`.
 
 ## 8. Cookies (Douyin, TikTok, Instagram…)
 
-Trong WSL, `--cookies-from-browser chrome` **không** đọc được Chrome của Windows. Làm thế này:
+Trên Windows, `--cookies-from-browser chrome` thường lỗi vì Chrome mã hoá và khoá file cookie. Thay bằng một trong hai cách:
 
-1. Cài extension xuất cookies dạng `cookies.txt` trên Chrome hoặc Edge, đăng nhập trang web rồi xuất file.
-2. Chạy với `--cookies "/mnt/c/Users/<TenWindows>/Downloads/cookies.txt"`
+- Đăng nhập trang đó trên Firefox, rồi dùng `--cookies-from-browser firefox`
+- Xuất file `cookies.txt` bằng extension trình duyệt, rồi dùng `--cookies "C:\Users\Ten\Downloads\cookies.txt"`
 
-## 9. Tăng RAM/CPU cho WSL (nếu bị chậm hoặc bị tắt giữa chừng)
+## 9. Tự chạy định kỳ (lệnh `follow`) bằng Task Scheduler
 
-Mặc định WSL dùng tối đa 50% RAM của máy. Tạo file `C:\Users\<TenWindows>\.wslconfig`:
+1. Mở **Task Scheduler** → *Create Basic Task* → đặt tên, chọn lịch chạy (Daily…).
+2. Ở bước Action chọn *Start a program*:
+   - Program/script: `cmd.exe`
+   - Add arguments: `/c C:\viral-crawl\autodub.bat follow "https://www.youtube.com/@kenh" --to vi >> C:\viral-crawl\follow.log 2>&1`
+   - Start in: `C:\viral-crawl`
 
-```ini
-[wsl2]
-memory=8GB
-processors=4
-```
+Lệnh `follow` chỉ xử lý video mới, video đã làm được ghi nhớ trong `work\follow_archive.txt`.
 
-Rồi chạy `wsl --shutdown` trong PowerShell và mở lại Ubuntu.
+## 10. Cập nhật
 
-## 10. Tự chạy định kỳ (lệnh follow)
-
-WSL không chạy cron khi đã tắt, nên dùng **Task Scheduler** của Windows:
-
-- Program: `wsl.exe`
-- Arguments:
-
-```
--d Ubuntu-24.04 -- bash -lc "cd ~/viral-crawl && ./autodub.sh follow 'https://www.youtube.com/@kenh' --to vi >> follow.log 2>&1"
-```
-
-## 11. Cập nhật
-
-```bash
-cd ~/viral-crawl
+```bat
+cd /d C:\viral-crawl
 git pull
-.venv/bin/pip install -U yt-dlp    # nên làm thường xuyên khi tải YouTube lỗi
+.venv\Scripts\python -m pip install -U yt-dlp
 ```
 
-## 12. Lỗi thường gặp
+Nên cập nhật `yt-dlp` mỗi khi tải YouTube, TikTok… bị lỗi.
+
+## 11. Lỗi thường gặp
 
 | Lỗi | Cách xử lý |
 |---|---|
-| `/usr/bin/env: 'bash\r': No such file or directory` | File bị đổi sang xuống dòng kiểu Windows vì clone bằng Git for Windows. Clone lại bằng `git` trong Ubuntu, hoặc chạy `sed -i 's/\r$//' *.sh` |
-| `Permission denied` khi chạy `./install.sh` | `chmod +x install.sh autodub.sh` |
-| `Cần Python 3.11 trở lên` | Đang dùng Ubuntu cũ. Cài lại bằng `wsl --install -d Ubuntu-24.04` |
-| `WslRegisterDistribution failed` / lỗi ảo hoá | Bật Virtualization (Intel VT-x / AMD-V) trong BIOS và bật tính năng *Virtual Machine Platform* trong Windows Features |
-| Tải video lỗi | `.venv/bin/pip install -U yt-dlp`, thêm `--cookies` nếu trang cần đăng nhập |
-| Dịch báo 429 / quota | Google miễn phí bị chặn tạm thời: đợi rồi chạy lại, hoặc đặt API key (mục 6) |
+| `install.bat` báo *Chua tim thay Python* | Cài Python 64-bit, nhớ tick *Add python.exe to PATH*, rồi mở cmd mới |
+| `'git' is not recognized…` | Cài Git rồi mở cmd mới |
+| `'autodub.bat' is not recognized…` | Chưa vào thư mục project: `cd /d C:\viral-crawl` |
+| `Chua cai dat. Chay install.bat truoc.` | Chạy `install.bat` |
+| *Windows protected your PC* khi mở `.bat` | Bấm *More info* → *Run anyway* (hay gặp khi tải ZIP thay vì `git clone`) |
+| Cài thư viện lỗi kiểu *path too long* / *No such file* | Đặt project ở `C:\viral-crawl`, xoá `.venv` rồi chạy lại `install.bat` |
+| Link bị cắt ở dấu `&`, báo *'list' is not recognized* | Để link trong ngoặc kép và chạy trong cmd (không phải PowerShell) |
+| Tải video lỗi | `.venv\Scripts\python -m pip install -U yt-dlp`; trang cần đăng nhập thì thêm cookies (mục 8) |
+| Dịch báo 429 / quota | Google miễn phí bị chặn tạm: đợi rồi chạy lại, hoặc đặt API key (mục 5) |
 | TTS lỗi mạng giữa chừng | Chạy lại đúng lệnh cũ, tool làm tiếp từ chỗ dừng |
-| Chạy rất chậm | Để project trong `~` (không để ở `/mnt/c`), thêm `--no-separate`, tăng RAM/CPU (mục 9) |
-| `Killed` giữa chừng | Hết RAM: tăng `memory` trong `.wslconfig` (mục 9) hoặc dùng `--asr-model small` |
-| Phụ đề tiếng Trung/Nhật/Hàn hiện ô vuông | `sudo apt install -y fonts-noto-cjk` |
+| Chạy chậm | Thêm `--no-separate` (bỏ tách nhạc nền), dùng card NVIDIA (mục 7) |
+| Phụ đề sai font | Chọn font khác: `--font "Segoe UI"` |
