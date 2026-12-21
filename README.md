@@ -10,7 +10,7 @@ link/file video → tải (yt-dlp) → tách giọng/nhạc nền (Demucs) → n
 
 ## Cài đặt
 
-Cần Linux/macOS, Python 3.11 trở lên và khoảng 3 GB dung lượng. Có GPU NVIDIA thì chạy nhanh hơn nhiều, không bắt buộc.
+Cần Linux/macOS, Python 3.11 trở lên và khoảng 3 GB dung lượng. **Windows:** xem [HUONG_DAN_WINDOWS.md](HUONG_DAN_WINDOWS.md). Có GPU NVIDIA thì chạy nhanh hơn nhiều, không bắt buộc.
 
 ```bash
 ./install.sh          # tạo .venv, cài thư viện; tự tải ffmpeg nếu máy chưa có
