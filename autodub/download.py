@@ -63,12 +63,36 @@ def list_videos(source: str, cfg, limit: int) -> list[dict]:
         return [entry for entry in _flatten(ydl, info, limit) if entry.get("url")]
 
 
+def _enrich(entries: list[dict], cfg, workers: int = 4) -> list[dict]:
+    import yt_dlp
+    from concurrent.futures import ThreadPoolExecutor
+
+    def fetch(entry: dict) -> dict:
+        if entry.get("duration") and entry.get("view_count") is not None:
+            return entry
+        try:
+            with yt_dlp.YoutubeDL(_base_opts(cfg)) as ydl:
+                info = ydl.extract_info(entry["url"], download=False, process=False)
+        except Exception:
+            return entry
+        full = _normalize_entry(info)
+        merged = {key: entry.get(key) if full.get(key) is None else full[key] for key in full}
+        merged["url"] = entry["url"]
+        return merged
+
+    log(f"Lấy thông tin {len(entries)} video...")
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(fetch, entries))
+
 def search(query: str, platform: str, limit: int, cfg) -> list[dict]:
     prefixes = {"youtube": "ytsearch", "bilibili": "bilisearch", "soundcloud": "scsearch"}
     prefix = prefixes.get(platform)
     if not prefix:
         raise SystemExit(f"Nền tảng tìm kiếm chưa hỗ trợ: {platform}. Dùng: {', '.join(prefixes)}")
-    return list_videos(f"{prefix}{limit}:{query}", cfg, limit)
+    entries = list_videos(f"{prefix}{limit}:{query}", cfg, limit)
+    if platform == "bilibili":
+        entries = _enrich(entries, cfg)
+    return entries
 
 
 def filter_and_sort(entries: list[dict], min_views: int = 0, max_duration: float = 0, sort: str = "none") -> list[dict]:
